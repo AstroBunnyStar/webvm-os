@@ -160,7 +160,7 @@ vm.on((event) => {
 const STATUS_LABEL = {
   works: "boots",
   experimental: "experimental",
-  installer: "installer",
+  installer: "install media",
   byo: "bring your own",
   impossible: "cannot run",
 };

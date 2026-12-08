@@ -15,17 +15,17 @@ from a plain BIOS — and, for Raspberry Pi Desktop, which kernel it is allowed 
 
 | Machine | Release | Image | Status |
 | --- | --- | --- | --- |
-| Raspberry Pi Desktop | 2022-07-01, i386 | 3.4 GB live ISO | boots to X; no greeter (LightDM start timeout) |
+| Raspberry Pi Desktop | 2022-07-01, i386 | 3.4 GB live ISO | session starts (autologin); desktop paints black |
 | Alpine Linux | 3.24.4, x86 | 277 MB live ISO | boots, console (root, no password) |
 | Alpine Linux extended | 3.24.4, x86 | 1.2 GB live ISO | boots, console + full package tree |
 | Tiny Core Linux | 15.0, x86 | 24 MB live ISO | boots to a Fluxbox desktop |
 | Tiny Core Plus | 15.0, x86 | 249 MB live ISO | boots |
 | Void Linux | 2025-02-02, i686 | 974 MB base ISO | experimental |
 | Void Linux Xfce | 2025-02-02, i686 | 1.3 GB live ISO | experimental |
-| Debian | 12.11, i386 | 647 MB netinst | installer, not a live session |
+| Debian | 12.11, i386 | 647 MB netinst | installer media; stops at "No disk drive was detected" |
 | antiX | 26.1, 386 | 2.1 GB live ISO | experimental (newest desktop here) |
-| Arch Linux 32 | 2024.07.10, i686 | 796 MB live ISO | experimental, console installer |
-| Slackware | 15.0, 32-bit DVD | 3.6 GB install DVD | experimental |
+| Arch Linux 32 | 2024.07.10, i686 | 796 MB live ISO | boots to a root shell; archinstall stops with an import error |
+| Slackware | 15.0, 32-bit DVD | 3.6 GB install DVD | experimental; installer not run here, no disk |
 
 "Experimental" means the image streams and starts, but nobody here has sat through a full boot to userspace
 on it. They are kept because they are the current 32-bit releases, not because they were verified.
@@ -50,8 +50,11 @@ There is a hard ceiling, and it is not about hosting or bandwidth:
 
 So "the newest Windows" on this page is the NT 5.x generation. Microsoft's images are not free to
 redistribute and none of them is on a mirror this page may stream, so the Windows tiles are **bring your
-own**: click one, pick an install ISO or a raw disk image you already have, and it boots from disk. Set the
-computer type to Standard PC during a 2000/XP install. Expect a long wait — an emulated Pentium is slow.
+own**: click one and pick a raw disk image that is already installed, or an install ISO to watch its setup
+boot. A machine has only the image it booted from and nothing is written back to that file, so a setup that
+installs has no target and cannot finish — the media boots, the install does not. Set the computer type to
+Standard PC while a 2000/XP image boots, if it expects that, and expect a long wait — an emulated Pentium is
+slow.
 
 For a free, NT-compatible alternative, ReactOS 0.4.16 also runs here: unzip its release, pick the `.iso`,
 and it boots like the other machines.
@@ -63,7 +66,8 @@ boot spends its request budget only while it is running.
 
 * **Start** boots the machine you used last. **Machines** stops the guest and brings the picker back.
 * **Choose image** (or dropping a file on the page) boots your own `.iso`, `.img` or `.bin`. Files up to
-  2.8 MB are treated as floppies, `.iso` as a CD, everything else as a hard disk.
+  2.8 MB are treated as floppies, `.iso` as a CD, everything else as a hard disk. The image is read in place:
+  nothing the guest writes is written back to your file.
 * **Restart**, **Pause**, **Paste** and **Fullscreen** act on the running guest.
 
 ### Settings
@@ -107,8 +111,12 @@ A multi-gigabyte ISO cannot be loaded into a tab, so it never is:
   `isolinux/nopaerun.cfg` keeps for CPUs without PAE; both replacement names are as long as the originals.
   The same sector and `isolinux/nopaerun.cfg` (110684) get `quiet splash
   plymouth.ignore-serial-consoles persistence` replaced with
-  `console=tty1 console=ttyS0 xforcevesa nomodeset systemd.journald.forward_to_console=1`, on both entries,
-  since each menu lists two. Kernel messages then go to COM1 as well as to the screen, and journald forwards
+  `console=tty1 console=ttyS0 xforcevesa nomodeset systemd.journald.forward_to_console=1
+  systemd.default_timeout_start_sec=600 systemd.mask=regenerate_ssh_host_keys.service`, on both entries, since
+  each menu lists two. `systemd.default_timeout_start_sec=600` raises systemd's start timeout: the 90-second
+  default is shorter than this image's units need on an emulated CPU. The mask disables a `live-config`
+  first-boot unit that stalls PID 1 (see the Pi entry under [Status, honestly](#status-honestly)). Kernel
+  messages then go to COM1 as well as to the screen, and journald forwards
   every service's own output there as well. The ISO's other menu, `boot/grub/grub.cfg` (3709), is left alone:
   it is what a UEFI machine reads, and v86 boots through El Torito and isolinux. That command line is longer
   than the token run it replaces, so it takes room from the 1.6 KiB of zero padding at the end of each 2 KiB
@@ -139,23 +147,57 @@ Networking inside the guest uses v86's NE2000 card and the public WebSocket rela
 
 * Verified here: the picker renders every entry; every image URL answers a ranged request through the proxy
   (206, correct total size, CORS); Tiny Core Linux streams and reaches its own boot menu in v86.
-* Raspberry Pi Desktop boots as far as X and stops there, and its serial console says why. Read through the
-  deployed proxy and the page's own 🖥 Serial capture: isolinux → live squashfs → systemd → DHCP →
+* Raspberry Pi Desktop boots to a live graphical session, and its serial console shows every step. Read
+  through the deployed proxy and the page's own 🖥 Serial capture: isolinux → live squashfs → systemd → DHCP →
   `live-config` (6–9 minutes) → LightDM, which brings up X at 1280×720. The first line on that console is
   `Linux version 5.10.0-15-686 (debian-kernel@lists.debian.org) … #1 SMP Debian 5.10.120-1`, so the
   retargeted entry really does start the non-PAE kernel; under Debian's PAE kernel the same boot faults in
-  `blk_mq_dispatch_rq_list` and stalls RCU. LightDM's own output is two warnings — `Error getting user list
-  from org.freedesktop.Accounts: … ServiceUnknown` and `Could not enumerate user data directory
-  /var/lib/lightdm/data` — and then systemd's verdict: `lightdm.service: start operation timed out.
-  Terminating.`, `State 'stop-sigterm' timed out. Killing.`, SIGKILL of `lightdm` (740), `Xorg` (1084) and its
-  `gdbus` helper (1078), `Failed with result 'timeout'`, `Scheduled restart job`, and another round. That
-  cgroup never contains a greeter process, so the black screen is X up with no greeter launched yet, killed
-  and restarted. polkit, udisks2, CUPS, wpa_supplicant and dhcpcd fail around it, and the console login
-  rejects the live user, so no session is reachable.
-* Not verified: a full boot to userspace of Alpine, Void, antiX, Arch Linux 32, Slackware or Debian's
-  installer. They are listed as experimental for that reason.
+  `blk_mq_dispatch_rq_list` and stalls RCU.
+
+  Under systemd's default 90-second start timeout a large part of the image never finished starting: at ~760 s
+  of kernel time `systemd-logind`, `polkit`, `udisks2`, `avahi-daemon`, `dhcpcd`, `rsyslog` and
+  `wpa_supplicant` all timed out, and `lightdm.service: start operation timed out. Terminating.` came at 908 s
+  with `Consumed 29.408s CPU time` — it was working through X startup, not hung, on a CPU that delivers about
+  seven seconds of work per 90 seconds of wall time. The command line therefore sets
+  `systemd.default_timeout_start_sec=600`.
+
+  That removed the timeouts but not a second failure, which the serial console then showed at ~890 s: PID 1
+  stalled for 62 s, long enough for sd-bus to miss the reply to its own `AddMatch` (25 s), so systemd closed
+  its connection to the system bus and every `Type=dbus` unit lost its name owner at once — `systemd-logind`,
+  `polkit`, `udisks2`, `avahi-daemon`, `ModemManager` and `wpa_supplicant` each logged `Unexpected error
+  response from GetNameOwner(): Connection terminated`. `lightdm.service` is one of them, and it ignores
+  SIGTERM mid-X, so systemd SIGKILLed it 90 s later and restarted it. The stall was
+  `regenerate_ssh_host_keys.service`: a `live-config` first-boot unit whose `ssh-keygen` burst pinned the
+  single emulated CPU for 71 s, and a live session discards those keys when it ends anyway. The command line
+  now also passes `systemd.mask=regenerate_ssh_host_keys.service`. A headless boot with it in place runs no
+  `ssh-keygen` at all, shows `Started Light Display Manager` at 462 s, `Reached target Graphical Interface`
+  at 818 s and `Startup finished in 1min 15.365s (kernel) + 12min 24.171s (userspace) = 13min 39.537s`, and
+  has no `Connection terminated` or `lightdm.service` SIGTERM timeout through 920 s of kernel time. The live
+  image autologins `rpi-first-boot-wizard` (session 2 at 757 s), so the session that starts is LXDE rather
+  than a greeter (`lxsession -s LXDE-pi`, `lxpolkit`, `dconf`, then `piwiz` under sudo).
+
+  What the page then shows is the X cursor on a black root window: neither the desktop nor `piwiz` paints on
+  this emulated VESA card in the minutes observed, so the machine reaches a session but not a usable desktop.
+* Not verified: a full boot to userspace of Alpine, Void, antiX or Slackware. They are listed as experimental for that reason.
+* Not verified either: the installer on the Slackware DVD. Nobody here has run it, so that tile says what the image
+  is and that a machine has no writable disk, not what an installer screen shows or how long a boot takes.
 * The guest is slow. Expect minutes, not seconds, on any full desktop.
-* Live sessions have no writable disk: changes inside the guest are lost when it restarts.
+* No writable disk, anywhere. A machine gets the image it booted from and nothing else, so by design there
+  is no target disk: live sessions lose their changes when they restart, a `.img` you drop is never written
+  back, and an install disc has nowhere to install to. Debian's installer was followed as far as that step and
+  stops at "No disk drive was detected", which is why that tile carries the install media label. Arch Linux 32's
+  own installer stops even earlier, and Slackware's was not run, so both stay at "experimental".
+  A writable, persisted disk is not implemented, not hidden.
+* Debian's installer was followed as far as it goes: the text installer (the menu's plain "Install" entry,
+  driven over the serial console so every screen could be read) went through language, location, keyboard,
+  component loading, network, users and clock, and then its **Detect disks** step reported
+  "No disk drive was detected" and offered only a disk-driver module. Partitioning is never reached.
+* Arch Linux 32 was run the same way: its default boot entry, with `console=ttyS0,9600` added, reached the live
+  disc's root shell in about five minutes of kernel time. The disc has no separate installer program, only
+  `archinstall`, and that exits before its first menu with `ModuleNotFoundError: No module named 'archinstall.lib'`
+  (the packaged directory holds `examples/` and `profiles/` but no `lib/`). `lsblk` lists the disc (`sr0`, 796 MB)
+  and its loop-mounted root (`loop0`) and nothing else, and `curl` answers `Could not resolve host`, so the manual
+  steps of the installation guide have no disk to partition and no packages to fetch. The tile shows a shell.
 * Streaming needs the edge proxy to be up. Without it, a machine falls back to a local image file.
 
 ## Layout

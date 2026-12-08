@@ -28,12 +28,26 @@ export const ISO_SIZE = 3607101440;
 // get the command line. Each menu holds two entries, so each substitution has two occurrences in its sector.
 // The ISO's other boot menu, boot/grub/grub.cfg, is the one a UEFI machine reads and v86 never gets there.
 //
-// The replacement command line is longer than the one it replaces, which is allowed: both isolinux sectors end
+// The replacement command line is much longer than the one it replaces — it carries a serial console, a raised
+// start timeout and a masked unit — which is allowed: both isolinux sectors end
 // in 1.6 KiB of zero padding, and patchSector() spends that padding instead of pushing the rest of the sector
 // out of the 2 KiB extent the ISO9660 directory record still points at.
+//
+// Then systemd's default start timeout. On an emulated Pentium the default 90 seconds is shorter than a lot
+// of this image's units need: at ~760 s of kernel time logind, polkit, udisks2, avahi, dhcpcd, rsyslog and
+// wpa_supplicant all hit it, and lightdm was killed at 908 s with 29 s of CPU time behind it — still
+// initialising X and the greeter, not hung. Ten minutes of default lets that work finish, and a command line
+// is exactly the place a boot-time default like this can be set.
+//
+// The last option masks live-config's host-key regeneration. On first boot it runs ssh-keygen for four key
+// types, which cost 71 s of CPU on this emulated CPU — long enough that PID 1's own bus connection missed
+// sd-bus's 25 s AddMatch timeout while busy elsewhere, so systemd closed the connection it tracks name owners
+// on. Every Type=dbus unit is then stopped by design, LightDM included: it ignores SIGTERM mid-X and is
+// SIGKILLed, and the session only comes back after the restart. The keys are useless in a live session that
+// keeps no state, so the unit is masked and the stall that precedes the reset never happens.
 const CMDLINE = [
   "quiet splash plymouth.ignore-serial-consoles persistence",
-  "console=tty1 console=ttyS0 xforcevesa nomodeset systemd.journald.forward_to_console=1",
+  "console=tty1 console=ttyS0 xforcevesa nomodeset systemd.journald.forward_to_console=1 systemd.default_timeout_start_sec=600 systemd.mask=regenerate_ssh_host_keys.service",
 ];
 const NON_PAE = [
   ["/live/vmlinuz1", "/live/vmlinuz0"],

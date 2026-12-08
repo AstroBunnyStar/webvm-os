@@ -30,9 +30,19 @@ const BOOT_ORDER = { iso: 0x213, hdd: 0x132, floppy: 0x123 };
 // Every substitution leaves the sector exactly 2 KiB, which is what lets an in-place edit work at all: the
 // ISO9660 directory records still describe the same extents. The command line got longer, so it takes room
 // from the sectors' trailing zero padding rather than from the rest of the text.
+//
+// The command line also raises systemd's default start timeout to ten minutes. The 90-second default is less
+// than this image's units need under emulation: logind, polkit, udisks2, avahi, dhcpcd, rsyslog and
+// wpa_supplicant all time out around 760 s of kernel time, and lightdm was killed with 29 s of CPU time spent
+// and X still initialising. This is a boot-time setting, so the command line is the right and only place for it.
+//
+// Finally it masks live-config's host-key regeneration. ssh-keygen for four key types costs 71 s of CPU here,
+// and during that burst PID 1 missed sd-bus's 25 s AddMatch timeout on its own connection, so systemd closed
+// it and stopped every Type=dbus unit — LightDM, which ignores SIGTERM mid-X, was SIGKILLed and restarted. A
+// live session keeps no state for those keys to protect, so the unit is masked and the reset never happens.
 const CMDLINE = [
   "quiet splash plymouth.ignore-serial-consoles persistence",
-  "console=tty1 console=ttyS0 xforcevesa nomodeset systemd.journald.forward_to_console=1",
+  "console=tty1 console=ttyS0 xforcevesa nomodeset systemd.journald.forward_to_console=1 systemd.default_timeout_start_sec=600 systemd.mask=regenerate_ssh_host_keys.service",
 ];
 const NON_PAE = [
   ["/live/vmlinuz1", "/live/vmlinuz0"],

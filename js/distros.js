@@ -32,8 +32,8 @@ export const DISTROS = [
     memoryMB: 1024,
     status: "experimental",
     login: "user pi / raspberry",
-    blurb: "The Pi's LXDE desktop for 32-bit PCs. Boots to X here, but LightDM is killed before a greeter runs.",
-    note: "Serial console: the non-PAE kernel boots, LightDM brings up X at 1280×720, then systemd's start timeout kills LightDM and Xorg before any greeter appears. A cold boot takes 10+ minutes.",
+    blurb: "The Pi's LXDE desktop for 32-bit PCs. Boots to X in about 14 minutes; the desktop still paints black here.",
+    note: "Serial console: the non-PAE kernel boots and LightDM starts X. Raising systemd's 90-second start timeout to ten minutes stopped the mass unit timeouts; a second failure needed the mask. A live-config first-boot unit, regenerate_ssh_host_keys.service, pinned the single emulated CPU in ssh-keygen for 71 s, stalling PID 1 past sd-bus's 25-second AddMatch reply, so systemd dropped the system bus and every Type=dbus unit lost its name owner at once; LightDM ignores SIGTERM mid-X and was SIGKILLed and restarted. The command line now masks that unit (a live session discards the keys anyway): the boot runs no ssh-keygen, LightDM is 'Started' at 462 s, graphical.target comes up at 818 s and startup finishes in 13 min 39 s, with no bus reset. What the page shows is still the X cursor on a black root window — the desktop and the first-boot wizard never paint on this emulated VESA card. A cold boot takes about 14 minutes.",
     enter: [20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000],
   },
   {
@@ -137,8 +137,8 @@ export const DISTROS = [
     size: 678428672,
     memoryMB: 1024,
     status: "installer",
-    blurb: "The last Debian with an i386 installer disc. Installs to the guest's disk; not a live session.",
-    note: "Debian 13 dropped i386 installer media, so 12.11 is the newest that boots on this CPU.",
+    blurb: "The last Debian with an i386 installer disc. Its installer boots and runs to 'No disk drive was detected': there is no disk here to install onto.",
+    note: "Debian 13 dropped i386 installer media, so 12.11 is the newest that boots on this CPU. A machine here is given only a CD-ROM and no writable hard disk, so the installer goes through language, location, keyboard, component loading, network, users and clock and then stops at its Detect disks step with 'No disk drive was detected': partitioning is never reached, and this tile shows the installer's own screens, not an installed system.",
   },
   {
     id: "antix",
@@ -167,8 +167,8 @@ export const DISTROS = [
     size: 834666496,
     memoryMB: 1024,
     status: "experimental",
-    blurb: "The community port that keeps Arch rolling on i686. Console installer.",
-    note: "Boot menu; the default entry boots the live environment.",
+    blurb: "The community port that keeps Arch rolling on i686. Its live disc boots to a root shell, not to an installer: archinstall there stops with an import error, and there is no disk and no network.",
+    note: "A headless run over the serial console reached the root shell in about five minutes. The disc's installer is archinstall, and on this image it exits before its first menu with a ModuleNotFoundError for archinstall.lib (the packaged directory has no lib/). The manual steps after that have nowhere to go either: lsblk lists only the disc (sr0, 796 MB) and its loop-mounted root (loop0), and curl cannot resolve a host name, so there is no disk to partition and no network to fetch packages. This tile shows the shell, not an installer.",
   },
   {
     id: "slackware",
@@ -182,8 +182,8 @@ export const DISTROS = [
     size: 3918200832,
     memoryMB: 1024,
     status: "experimental",
-    blurb: "The oldest living distro, still shipping a 32-bit DVD in 2026.",
-    note: "3.9 GB: the largest image here. Its huge kernel takes a while on an emulated CPU.",
+    blurb: "The oldest living distro, still shipping a 32-bit DVD in 2026. Install DVD media; no writable disk to install onto.",
+    note: "3.9 GB: the largest image here, so it is the slowest to stream. Its installer was not run here, so this tile does not describe its screens or how long a boot takes. A machine gets only a CD-ROM and nothing writable, so an install would have nowhere to go.",
   },
   {
     id: "win2000",
@@ -194,10 +194,10 @@ export const DISTROS = [
     arch: "i386",
     kind: "hdd",
     status: "byo",
-    blurb: "The newest Windows that can start in v86. Bring an install ISO or a disk image.",
-    note: "Set the PC type to Standard PC during setup; v86's ACPI is not enough for NT 5.x.",
+    blurb: "The newest Windows that can start in v86. Bring a disk image that is already installed.",
+    note: "Set the PC type to Standard PC during setup; v86's ACPI is not enough for NT 5.x. There is no writable disk, so a setup that installs will not finish — boot an image that is already installed. Changes are not written back to your file.",
     prompt:
-      "Windows 2000 or XP (32-bit): choose its install ISO or a disk image. During setup change the computer type from ACPI PC to Standard PC, and expect a very long install on an emulated CPU.",
+      "Windows 2000 or XP (32-bit): choose a disk image that is already installed. There is no writable disk here, so its setup can boot but cannot install; expect a long boot on an emulated CPU, and set the computer type from ACPI PC to Standard PC if the image expects that.",
   },
   {
     id: "win9x",
@@ -209,9 +209,9 @@ export const DISTROS = [
     kind: "hdd",
     status: "byo",
     blurb: "v86's best Windows: 95 OSR2, 98 SE and ME run well enough to be usable.",
-    note: "A raw disk image boots straight away; an install CD needs a boot floppy first.",
+    note: "A raw disk image boots straight away; an install CD needs a boot floppy first. Read-only here: changes are not written back to your file.",
     prompt:
-      "Windows 95 OSR2, 98 SE or ME: choose a raw disk image (or its install ISO). A 9x install CD is not bootable on its own — it needs a boot floppy.",
+      "Windows 95 OSR2, 98 SE or ME: choose a raw disk image that is already installed. A 9x install CD is not bootable on its own — it needs a boot floppy — and with no writable disk an install could not finish anyway.",
   },
   {
     id: "win7",
