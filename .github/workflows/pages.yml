@@ -14,12 +14,12 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# Upload and deploy are two jobs because deploy-pages looks the artifact up once, as soon as it starts.
+# In one job that lookup runs about a second after the upload finished and comes back empty ("Found 0
+# artifact(s)"), which is actions/deploy-pages#451; a separate job starts later, when the artifact is listed.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Drop git metadata from the published artifact
@@ -28,5 +28,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
