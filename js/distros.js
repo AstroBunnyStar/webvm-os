@@ -181,9 +181,9 @@ export const DISTROS = [
     url: "https://mirrors.slackware.com/slackware/slackware-iso/slackware-15.0-iso/slackware-15.0-install-dvd.iso",
     size: 3918200832,
     memoryMB: 1024,
-    status: "experimental",
-    blurb: "The oldest living distro, still shipping a 32-bit DVD in 2026. Install DVD media; no writable disk to install onto.",
-    note: "3.9 GB: the largest image here, so it is the slowest to stream. Its installer was not run here, so this tile does not describe its screens or how long a boot takes. A machine gets only a CD-ROM and nothing writable, so an install would have nowhere to go.",
+    status: "installer",
+    blurb: "The oldest living distro, still shipping a 32-bit DVD in 2026. Its installer starts but stops at once: setup finds no Linux partitions to install to.",
+    note: "A headless run in the page reached the installer's login prompt about seven minutes after the tile was clicked, logged in as root and ran setup. After \"Scanning your system for partition information...\" setup reports NO LINUX PARTITIONS DETECTED and tells you to make one with cfdisk or cgdisk, so its target step never comes up. lsblk lists the 3.6 GB DVD (sr0) and two 4 KiB floppy devices (fd0, fd1); fdisk -l prints no disks at all. That boot used the disc's default entry, whose command line has no console= option, so the screens were read from the emulated VGA console, not from a serial port.",
   },
   {
     id: "win2000",

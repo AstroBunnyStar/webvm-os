@@ -25,7 +25,7 @@ from a plain BIOS — and, for Raspberry Pi Desktop, which kernel it is allowed 
 | Debian | 12.11, i386 | 647 MB netinst | installer media; stops at "No disk drive was detected" |
 | antiX | 26.1, 386 | 2.1 GB live ISO | experimental (newest desktop here) |
 | Arch Linux 32 | 2024.07.10, i686 | 796 MB live ISO | boots to a root shell; archinstall stops with an import error |
-| Slackware | 15.0, 32-bit DVD | 3.6 GB install DVD | experimental; installer not run here, no disk |
+| Slackware | 15.0, 32-bit DVD | 3.6 GB install DVD | installer media; setup stops at "NO LINUX PARTITIONS DETECTED" |
 
 "Experimental" means the image streams and starts, but nobody here has sat through a full boot to userspace
 on it. They are kept because they are the current 32-bit releases, not because they were verified.
@@ -178,15 +178,14 @@ Networking inside the guest uses v86's NE2000 card and the public WebSocket rela
 
   What the page then shows is the X cursor on a black root window: neither the desktop nor `piwiz` paints on
   this emulated VESA card in the minutes observed, so the machine reaches a session but not a usable desktop.
-* Not verified: a full boot to userspace of Alpine, Void, antiX or Slackware. They are listed as experimental for that reason.
-* Not verified either: the installer on the Slackware DVD. Nobody here has run it, so that tile says what the image
-  is and that a machine has no writable disk, not what an installer screen shows or how long a boot takes.
+* Not verified: a full boot to userspace of Alpine, Void or antiX. They are listed as experimental for that reason.
 * The guest is slow. Expect minutes, not seconds, on any full desktop.
 * No writable disk, anywhere. A machine gets the image it booted from and nothing else, so by design there
   is no target disk: live sessions lose their changes when they restart, a `.img` you drop is never written
   back, and an install disc has nowhere to install to. Debian's installer was followed as far as that step and
   stops at "No disk drive was detected", which is why that tile carries the install media label. Arch Linux 32's
-  own installer stops even earlier, and Slackware's was not run, so both stay at "experimental".
+  disc has no working installer, and Slackware's setup stops at "NO LINUX PARTITIONS DETECTED", which is why
+  that tile carries the same label.
   A writable, persisted disk is not implemented, not hidden.
 * Debian's installer was followed as far as it goes: the text installer (the menu's plain "Install" entry,
   driven over the serial console so every screen could be read) went through language, location, keyboard,
@@ -198,6 +197,14 @@ Networking inside the guest uses v86's NE2000 card and the public WebSocket rela
   (the packaged directory holds `examples/` and `profiles/` but no `lib/`). `lsblk` lists the disc (`sr0`, 796 MB)
   and its loop-mounted root (`loop0`) and nothing else, and `curl` answers `Could not resolve host`, so the manual
   steps of the installation guide have no disk to partition and no packages to fetch. The tile shows a shell.
+* Slackware was run the same headless way, with one difference: its screens were read from the emulated VGA
+  console. The disc's default boot entry carries no `console=` option, and adding `console=ttyS0,9600` at its
+  boot prompt did not reach the kernel (each time, `/proc/cmdline` still showed the default line, without the
+  option), so COM1 stayed silent. The installer asks for a keyboard map, then prints its welcome and a
+  `slackware login:` prompt about seven minutes after the tile was clicked. `root` has no password and gives a
+  shell; `setup` scans for partitions and answers with a box headed **NO LINUX PARTITIONS DETECTED**, telling you
+  to make one with `cfdisk` or `cgdisk`, so the target step and everything after it never come up. `lsblk` lists
+  the 3.6 GB DVD (`sr0`) and two 4 KiB floppy devices (`fd0`, `fd1`), and `fdisk -l` prints no disks.
 * Streaming needs the edge proxy to be up. Without it, a machine falls back to a local image file.
 
 ## Layout
