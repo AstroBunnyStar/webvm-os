@@ -14,6 +14,7 @@ const DEFAULTS = {
   relayMode: "direct",
   wispRelay: DEFAULT_RELAY,
   machineId: DEFAULT_MACHINE.id,
+  scanlines: false,
 };
 
 /** Nothing boots on page load, so a visit costs the image proxy nothing until a machine is picked. */
@@ -28,6 +29,7 @@ function loadSettings() {
       relayMode: raw.relayMode === "wisp" ? "wisp" : "direct",
       wispRelay: normalizeRelay(raw.wispRelay) || DEFAULTS.wispRelay,
       machineId: machineById(raw.machineId).id,
+      scanlines: raw.scanlines === true,
     };
   } catch {
     return { ...DEFAULTS };
@@ -71,6 +73,13 @@ const creditEl = $("credit");
 const serialDialog = $("serial");
 const serialLogEl = $("serial-log");
 const serialStateEl = $("serial-state");
+const postEl = $("post");
+const postText = $("post-text");
+const pauseLabel = $("pause-label");
+const scanBtn = $("scanlines");
+const scanLabel = $("scanlines-label");
+const startbox = $("startbox");
+const startboxText = $("startbox-text");
 
 /* ---------- display fitting ---------- */
 
@@ -136,7 +145,7 @@ function render() {
   startBtn.disabled = phase === "booting" || phase === "running" || phase === "paused" || !!current.byo;
   restartBtn.disabled = !vm.emulator;
   pauseBtn.disabled = phase !== "running" && phase !== "paused";
-  pauseBtn.textContent = phase === "paused" ? "▶ Resume" : "⏸ Pause";
+  pauseLabel.textContent = phase === "paused" ? "Resume" : "Pause";
   pasteBtn.disabled = phase !== "running";
   fullBtn.disabled = phase !== "running";
 }
@@ -238,6 +247,40 @@ function applyMachine(entry) {
 /* ---------- booting ---------- */
 
 let nudges = [];
+let postTimer = 0;
+
+/** A short text-mode POST screen, shown while the image is read, with the RAM the guest really gets. */
+function showPost(label) {
+  if (postTimer) {
+    clearTimeout(postTimer);
+    postTimer = 0;
+  }
+  postText.textContent = [
+    "x86 machines BIOS v1.0",
+    "CPU: 32-bit x86 (v86)",
+    "",
+    `Memory Test : ${vm.memoryMB}M OK`,
+    `Boot image  : ${label}`,
+    "",
+    "Starting...",
+  ].join("\n");
+  postEl.classList.remove("hidden");
+}
+
+function hidePost(delay = 0) {
+  if (postTimer) {
+    clearTimeout(postTimer);
+    postTimer = 0;
+  }
+  if (delay > 0) {
+    postTimer = setTimeout(() => {
+      postEl.classList.add("hidden");
+      postTimer = 0;
+    }, delay);
+  } else {
+    postEl.classList.add("hidden");
+  }
+}
 
 /**
  * Some boot menus wait for a keypress (`timeout 0`). Press Enter a few times once the kernel and initrd
@@ -259,6 +302,7 @@ function showOverlayError(message) {
   bootMsg.textContent = "The machine did not start.";
   note.textContent = message;
   note.classList.add("err");
+  hidePost(0);
   overlay.classList.remove("hidden");
 }
 
@@ -280,6 +324,8 @@ async function startMachine(entry) {
   vm.setSettings({ memoryMB, relayUrl: settings.relayUrl });
   note.classList.remove("err");
   bootMsg.textContent = viaRelay ? "Contacting the image relay…" : "Contacting the image proxy…";
+  overlay.classList.add("hidden");
+  showPost(`${entry.name} ${entry.version || ""}`.trim());
   render();
   try {
     await vm.boot(screen, {
@@ -288,7 +334,7 @@ async function startMachine(entry) {
       relay: viaRelay,
     });
     bootMsg.textContent = "The image is streaming; the boot console appears in a moment.";
-    overlay.classList.add("hidden");
+    hidePost(1400);
     nudgeBootMenu(entry);
   } catch (err) {
     vm.phase = "error";
@@ -298,11 +344,22 @@ async function startMachine(entry) {
   }
 }
 
+let pendingEntry = null;
+
+/** A 90s message box asks first: nothing streams until OK is clicked. */
 function bootMachine(entry) {
   if (!entry) return;
   if (entry.byo) return askForImage(entry);
-  return startMachine(entry);
+  pendingEntry = entry;
+  startboxText.textContent = `Start ${entry.name}${entry.version ? ` ${entry.version}` : ""}?\n\nIt streams from the image proxy as it boots.`;
+  startbox.showModal();
 }
+
+startbox.addEventListener("close", () => {
+  const entry = pendingEntry;
+  pendingEntry = null;
+  if (startbox.returnValue === "ok" && entry) startMachine(entry);
+});
 
 /** A file the user picked: .iso is a CD, a tiny .img is a floppy, anything else is a hard disk. */
 async function startFile(file) {
@@ -318,9 +375,11 @@ async function startFile(file) {
   note.classList.remove("err");
   detailEl.textContent = `${file.name} · ${formatSize(file.size)} · ${kind}`;
   overlay.classList.add("hidden");
+  showPost(file.name);
   render();
   try {
     await vm.boot(screen, { file, kind, chunkSize: settings.chunkMB * 1048576 });
+    hidePost(1200);
     nudgeBootMenu(current);
   } catch (err) {
     vm.phase = "error";
@@ -364,6 +423,7 @@ machinesBtn.addEventListener("click", async () => {
   note.classList.remove("err");
   note.textContent = "Have your own image? An .iso, .img or .bin boots straight from disk.";
   bootMsg.textContent = "Pick a machine. Nothing streams until you do.";
+  hidePost(0);
   overlay.classList.remove("hidden");
   render();
 });
@@ -579,10 +639,41 @@ $("relay-scan").addEventListener("click", scanAll);
 $("relay-direct").addEventListener("click", useDirect);
 $("relay-close").addEventListener("click", () => relayDialog.close());
 
+/* ---------- CRT scanlines and keyboard ---------- */
+
+function applyScanlines() {
+  document.body.classList.toggle("crt", settings.scanlines);
+  scanBtn.setAttribute("aria-pressed", settings.scanlines ? "true" : "false");
+  scanLabel.textContent = `Scanlines: ${settings.scanlines ? "on" : "off"}`;
+}
+
+scanBtn.addEventListener("click", () => {
+  settings = { ...settings, scanlines: !settings.scanlines };
+  saveSettings();
+  applyScanlines();
+});
+
+// Ctrl+Alt+F toggles fullscreen; the footer advertises it.
+document.addEventListener("keydown", (event) => {
+  if (!event.ctrlKey || !event.altKey || event.shiftKey || event.code !== "KeyF") return;
+  if (!vm.emulator || !vm.emulator.screen_go_fullscreen) return;
+  event.preventDefault();
+  if (document.fullscreenElement) document.exitFullscreen();
+  else vm.emulator.screen_go_fullscreen();
+});
+
+document.querySelectorAll(".win-x").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const dlg = btn.closest("dialog");
+    if (dlg) dlg.close("cancel");
+  });
+});
+
 /* ---------- go ---------- */
 
 renderCatalog();
 applyMachine(current);
+applyScanlines();
 render();
 paintSerial();
 

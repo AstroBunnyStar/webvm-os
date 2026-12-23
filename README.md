@@ -64,11 +64,19 @@ and it boots like the other machines.
 Open the page and pick a machine. Nothing boots on page load, so a visit costs the image proxy nothing; a
 boot spends its request budget only while it is running.
 
-* **Start** boots the machine you used last. **Machines** stops the guest and brings the picker back.
+* **Start** opens a small Confirm message box; **OK** boots the machine you used last. **Machines** stops
+  the guest and brings the picker back.
 * **Choose image** (or dropping a file on the page) boots your own `.iso`, `.img` or `.bin`. Files up to
   2.8 MB are treated as floppies, `.iso` as a CD, everything else as a hard disk. The image is read in place:
   nothing the guest writes is written back to your file.
-* **Restart**, **Pause**, **Paste** and **Fullscreen** act on the running guest.
+* **Restart**, **Pause**, **Paste** and **Fullscreen** act on the running guest. **Ctrl+Alt+F** also toggles
+  fullscreen.
+* **Scanlines** puts CRT scanlines over the screen; it is off by default.
+* Clicking a machine tile opens the same Confirm box, so nothing streams until **OK** is clicked. A short
+  text-mode POST screen then shows the memory size the machine really got (the Memory setting, raised to the
+  machine's own minimum) while the image is read, and the guest display takes over when it starts.
+* The footer is a status bar: it shows the boot state, the machine, that no disk is writable, and the
+  fullscreen key.
 
 ### Settings
 
@@ -81,7 +89,7 @@ Settings live in `localStorage` and apply the next start.
 
 ### Serial console
 
-**🖥 Serial** shows the guest's first serial port, captured byte for byte from the emulator as it arrives (the
+**Serial** shows the guest's first serial port, captured byte for byte from the emulator as it arrives (the
 last 128 KB is kept, oldest output dropped first). It stays empty for the images that do not set up a serial
 console themselves. The Raspberry Pi ISO does, so its kernel log and the output of every service — LightDM's
 owned, not just an inference from a black screen — can be read there while X, or a greeter that never paints,
@@ -138,7 +146,7 @@ fewer requests; lower it if a single read is too large for the connection.
 the image's range reads through a relay with libcurl.js (TLS terminated in the tab, so the relay only sees
 ciphertext). It is **not the default**: the preflight succeeds and the shim mounts, but image reads through
 a relay have stalled in testing, so the machine reads straight from the proxy unless a relay is chosen in
-the 🌐 **Relay** dialog. Treat that panel as the experiment it is.
+the **Relay** dialog. Treat that panel as the experiment it is.
 
 Networking inside the guest uses v86's NE2000 card and the public WebSocket relay
 (`wss://relay.widgetry.org/`), which is what gives the guest a DHCP lease and real TCP.
@@ -148,7 +156,7 @@ Networking inside the guest uses v86's NE2000 card and the public WebSocket rela
 * Verified here: the picker renders every entry; every image URL answers a ranged request through the proxy
   (206, correct total size, CORS); Tiny Core Linux streams and reaches its own boot menu in v86.
 * Raspberry Pi Desktop boots to a live graphical session, and its serial console shows every step. Read
-  through the deployed proxy and the page's own 🖥 Serial capture: isolinux → live squashfs → systemd → DHCP →
+  through the deployed proxy and the page's own Serial capture: isolinux → live squashfs → systemd → DHCP →
   `live-config` (6–9 minutes) → LightDM, which brings up X at 1280×720. The first line on that console is
   `Linux version 5.10.0-15-686 (debian-kernel@lists.debian.org) … #1 SMP Debian 5.10.120-1`, so the
   retargeted entry really does start the non-PAE kernel; under Debian's PAE kernel the same boot faults in
