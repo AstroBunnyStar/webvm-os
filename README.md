@@ -1,221 +1,109 @@
 # x86 machines, in a browser tab
 
-A shelf of **real 32-bit x86 PCs** that boot inside the page, on the [v86](https://github.com/copy/v86)
-emulator. Pick one and press Start: the disk is streamed from its own mirror, a chunk at a time, so nothing
-is downloaded whole and nothing is stored here.
+a shelf of real 32-bit x86 pcs that boot right inside the page, on the [v86](https://github.com/copy/v86) emulator. pick one and press Start: the disk streams from its own mirror a chunk at a time, so nothing is downloaded whole and nothing is stored here.
 
-Static files only: runs from GitHub Pages with no backend and no build step. The only server-side piece is a
-small range proxy in `edge/`, deployed separately (see below).
+live page: <https://astrobunnystar.github.io/webvm-os/>
 
-## The machines
+it's static files only. no backend and no build step, so it runs from github pages. the only server-side piece is a small range proxy in `edge/`, deployed separately.
 
-v86 emulates a **32-bit x86 PC with a legacy BIOS**: no 64-bit mode, no UEFI, and only partial PAE. That
-decides this whole list. A distribution is on it only if it still publishes an i386/i686 image that boots
-from a plain BIOS — and, for Raspberry Pi Desktop, which kernel it is allowed to boot (see below).
+## the machines
 
-| Machine | Release | Image | Status |
+v86 emulates a 32-bit x86 pc with a legacy BIOS. no 64-bit mode, no UEFI, only partial PAE. that decides the list. a distro is here only if it still puts out an i386/i686 image that boots from a plain BIOS, and for Raspberry Pi Desktop, if its kernel can be made to boot here.
+
+| machine | release | image | how it goes |
 | --- | --- | --- | --- |
-| Raspberry Pi Desktop | 2022-07-01, i386 | 3.4 GB live ISO | session starts (autologin); desktop paints black |
-| Alpine Linux | 3.24.4, x86 | 277 MB live ISO | boots, console (root, no password) |
-| Alpine Linux extended | 3.24.4, x86 | 1.2 GB live ISO | boots, console + full package tree |
-| Tiny Core Linux | 15.0, x86 | 24 MB live ISO | boots to a Fluxbox desktop |
-| Tiny Core Plus | 15.0, x86 | 249 MB live ISO | boots |
-| Void Linux | 2025-02-02, i686 | 974 MB base ISO | experimental |
-| Void Linux Xfce | 2025-02-02, i686 | 1.3 GB live ISO | experimental |
+| Raspberry Pi Desktop | 2022-07-01, i386 | 3.4 GB live iso | session starts (autologin); desktop paints black |
+| Alpine Linux | 3.24.4, x86 | 277 MB live iso | boots, console (root, no password) |
+| Alpine Linux extended | 3.24.4, x86 | 1.2 GB live iso | boots, console + full package tree |
+| Tiny Core Linux | 15.0, x86 | 24 MB live iso | boots to a Fluxbox desktop |
+| Tiny Core Plus | 15.0, x86 | 249 MB live iso | boots |
+| Void Linux | 2025-02-02, i686 | 974 MB base iso | experimental |
+| Void Linux Xfce | 2025-02-02, i686 | 1.3 GB live iso | experimental |
 | Debian | 12.11, i386 | 647 MB netinst | installer media; stops at "No disk drive was detected" |
-| antiX | 26.1, 386 | 2.1 GB live ISO | experimental (newest desktop here) |
-| Arch Linux 32 | 2024.07.10, i686 | 796 MB live ISO | boots to a root shell; archinstall stops with an import error |
+| antiX | 26.1, 386 | 2.1 GB live iso | experimental (newest desktop here) |
+| Arch Linux 32 | 2024.07.10, i686 | 796 MB live iso | boots to a root shell; archinstall stops with an import error |
 | Slackware | 15.0, 32-bit DVD | 3.6 GB install DVD | installer media; setup stops at "NO LINUX PARTITIONS DETECTED" |
 
-"Experimental" means the image streams and starts, but nobody here has sat through a full boot to userspace
-on it. They are kept because they are the current 32-bit releases, not because they were verified.
+"experimental" means the image streams and starts, but nobody here has sat through a full boot to userspace on it. those tiles stay because they're current 32-bit releases, not because they were verified.
 
-### What is missing, and why
+### why so few?
 
-The usual "modern Linux" list mostly cannot be here at all: Ubuntu (last i386 desktop 18.04), Linux Mint
-(19.3), Fedora (i686 stopped after 32), openSUSE, Manjaro, Pop!\_OS, elementary and the rest publish only
-x86-64 builds now, and Debian 13 dropped its i386 installer media. 64-bit kernels cannot execute on this CPU.
+most "modern linux" picks can't be here at all. Ubuntu's last i386 desktop was 18.04, Linux Mint's was 19.3, Fedora stopped i686 after 32, openSUSE, Manjaro, Pop!_OS, elementary and the rest ship only x86-64 now, and Debian 13 dropped i386 installer media. 64-bit kernels don't run on this cpu.
 
-## Windows
+## windows
 
-There is a hard ceiling, and it is not about hosting or bandwidth:
+there's a hard ceiling here, and it's the emulator, not hosting or bandwidth:
 
-| Windows | Here |
+| windows | here? |
 | --- | --- |
-| 1.01, 2.03, 3.0, 3.1 | work (16-bit, floppy/HD) |
+| 1.01, 2.03, 3.0, 3.1 | work (16-bit, floppy/hd) |
 | 95 OSR2, 98 SE, ME | work well enough to be usable |
-| NT 4.0, 2000, XP | work, but need the PC type changed from ACPI PC to Standard PC during setup |
-| Vista, 7, 8 | **cannot run** — they need PAE/NX and SSE2 in a form v86 does not provide |
-| 8.1, 10, 11 | **cannot run** — no 64-bit mode, and they need UEFI |
+| NT 4.0, 2000, XP | work, but set the pc type to Standard PC during setup |
+| Vista, 7, 8 | can't run. they need PAE/NX and SSE2 in a form v86 doesn't provide |
+| 8.1, 10, 11 | can't run. no 64-bit mode, and they need UEFI |
 
-So "the newest Windows" on this page is the NT 5.x generation. Microsoft's images are not free to
-redistribute and none of them is on a mirror this page may stream, so the Windows tiles are **bring your
-own**: click one and pick a raw disk image that is already installed, or an install ISO to watch its setup
-boot. A machine has only the image it booted from and nothing is written back to that file, so a setup that
-installs has no target and cannot finish — the media boots, the install does not. Set the computer type to
-Standard PC while a 2000/XP image boots, if it expects that, and expect a long wait — an emulated Pentium is
-slow.
+so the newest windows here is the NT 5.x era. microsoft's images aren't free to share and none of them lives on a mirror this page may stream, so the windows tiles are **bring your own**: click one and pick a raw disk that's already installed, or an install iso to watch setup boot. a machine only has the image it booted from and nothing gets written back, so an installer has no target disk and can't finish. the media boots, the install doesn't. for 2000/XP, set the computer type to Standard PC if it expects that, and expect a long wait. an emulated pentium is slow.
 
-For a free, NT-compatible alternative, ReactOS 0.4.16 also runs here: unzip its release, pick the `.iso`,
-and it boots like the other machines.
+for a free NT-compatible option, ReactOS 0.4.16 also runs: unzip its release, pick the `.iso`, and it boots like the rest.
 
-## Using it
+## using it
 
-Open the page and pick a machine. Nothing boots on page load, so a visit costs the image proxy nothing; a
-boot spends its request budget only while it is running.
+open the page and pick a machine. nothing boots on page load, so a visit costs the image proxy nothing. a boot only spends request budget while it's running.
 
-* **Start** opens a small Confirm message box; **OK** boots the machine you used last. **Machines** stops
-  the guest and brings the picker back.
-* **Choose image** (or dropping a file on the page) boots your own `.iso`, `.img` or `.bin`. Files up to
-  2.8 MB are treated as floppies, `.iso` as a CD, everything else as a hard disk. The image is read in place:
-  nothing the guest writes is written back to your file.
-* **Restart**, **Pause**, **Paste** and **Fullscreen** act on the running guest. **Ctrl+Alt+F** also toggles
-  fullscreen.
-* **Scanlines** puts CRT scanlines over the screen; it is off by default.
-* Clicking a machine tile opens the same Confirm box, so nothing streams until **OK** is clicked. A short
-  text-mode POST screen then shows the memory size the machine really got (the Memory setting, raised to the
-  machine's own minimum) while the image is read, and the guest display takes over when it starts.
-* The footer is a status bar: it shows the boot state, the machine, that no disk is writable, and the
-  fullscreen key.
+- **Start** opens a small Confirm box. **OK** boots the machine you used last. **Machines** stops the guest and brings the picker back.
+- **Choose image** (or dropping a file on the page) boots your own `.iso`, `.img` or `.bin`. files up to 2.8 MB count as floppies, `.iso` as a cd, everything else as a hard disk. the image is read in place, so nothing the guest writes goes back to your file.
+- **Restart**, **Pause**, **Paste** and **Fullscreen** act on the running guest. **Ctrl+Alt+F** also toggles fullscreen.
+- **Scanlines** puts CRT lines over the screen. it's off by default.
+- clicking a machine tile opens the same Confirm box, so nothing streams until **OK**. a short text-mode POST screen shows the memory the machine really got while the image loads, then the guest display takes over.
+- the footer is a status bar: boot state, machine, that no disk is writable, and the fullscreen key.
 
-### Settings
+### settings
 
-* **Memory** — 256 to 2048 MB. A machine raises this to its own minimum (antiX wants 1536).
-* **Read size** — how much of the image each range request fetches. 8 MB is about 430 requests for a 3.4 GB
-  boot and about 4 for Tiny Core; larger reads use more memory per request.
-* **Network relay** — the WebSocket relay the guest's NE2000 card talks to, for real TCP inside the guest.
+- **Memory**: 256 to 2048 MB. a machine raises this to its own minimum (antiX wants 1536).
+- **Read size**: how much of the image each range request fetches. 8 MB is about 430 requests for a 3.4 GB boot and about 4 for Tiny Core. bigger reads use more memory per request.
+- **Network relay**: the websocket relay the guest's NE2000 card talks to, for real tcp inside the guest.
 
-Settings live in `localStorage` and apply the next start.
+settings live in `localStorage` and apply on the next start.
 
-### Serial console
+### serial console
 
-**Serial** shows the guest's first serial port, captured byte for byte from the emulator as it arrives (the
-last 128 KB is kept, oldest output dropped first). It stays empty for the images that do not set up a serial
-console themselves. The Raspberry Pi ISO does, so its kernel log and the output of every service — LightDM's
-owned, not just an inference from a black screen — can be read there while X, or a greeter that never paints,
-holds the screen.
+**Serial** shows the guest's first serial port, captured byte for byte as it arrives (the last 128 KB, oldest dropped first). it stays empty for images that don't set up a serial console. the Raspberry Pi iso does, so its kernel log and every service's output can be read there even when X, or a greeter that never paints, holds the screen.
 
-## How the images get in
+## how the images get in
 
-A multi-gigabyte ISO cannot be loaded into a tab, so it never is:
+a multi-gigabyte iso never gets loaded into the tab:
 
-* **The image is never stored here.** GitHub rejects blobs over 100 MB and caps a published Pages site at
-  1 GB, so each image stays on its own mirror and is read through `edge/worker.js`. It answers
-  `GET /img?u=<encoded url>` with the matching bytes, CORS headers and byte ranges, and `GET /iso` for the
-  Raspberry Pi image (kept for old links). It stores nothing and downloads nothing in full.
-* **Only allowlisted hosts are fetched** — an unrestricted `?u=` would be an open proxy. Redirects are
-  followed (Debian and Slackware both bounce to a mirror), but the URL the page asks for must be listed.
-* **The upstream must honour `Range`.** Some mirrors answer a range request with the whole file when the
-  request has no User-Agent, so the proxy always sends one, and retries with Cloudflare's cache bypassed
-  when a 200 comes back anyway. A 200 is never served to v86: its body would start at byte 0 instead of the
-  offset v86 asked for.
-* **v86 reads fixed-size chunks on demand** (`fixed_chunk_size`), so RAM stays at the memory given to the
-  guest and only the blocks the guest asks for are transferred.
-* **Raspberry Pi Desktop's boot line and kernel are rewritten on the way through.** v86 boots that ISO
-  through El Torito, which starts `isolinux.bin`. `archdetect` finds a 32-bit CPU that reports PAE, so the
-  i386 menu (`isolinux/x86.cfg`) loads and its default entry — `isolinux/x86run.cfg`, sector 110737 — starts
-  `/live/vmlinuz1`, Debian's 686-pae kernel. That kernel boots but faults in the block layer under v86, so
-  the sector is also moved to the non-PAE pair (`/live/vmlinuz0`, `/live/initrd0.img`) that
-  `isolinux/nopaerun.cfg` keeps for CPUs without PAE; both replacement names are as long as the originals.
-  The same sector and `isolinux/nopaerun.cfg` (110684) get `quiet splash
-  plymouth.ignore-serial-consoles persistence` replaced with
-  `console=tty1 console=ttyS0 xforcevesa nomodeset systemd.journald.forward_to_console=1
-  systemd.default_timeout_start_sec=600 systemd.mask=regenerate_ssh_host_keys.service`, on both entries, since
-  each menu lists two. `systemd.default_timeout_start_sec=600` raises systemd's start timeout: the 90-second
-  default is shorter than this image's units need on an emulated CPU. The mask disables a `live-config`
-  first-boot unit that stalls PID 1 (see the Pi entry under [Status, honestly](#status-honestly)). Kernel
-  messages then go to COM1 as well as to the screen, and journald forwards
-  every service's own output there as well. The ISO's other menu, `boot/grub/grub.cfg` (3709), is left alone:
-  it is what a UEFI machine reads, and v86 boots through El Torito and isolinux. That command line is longer
-  than the token run it replaces, so it takes room from the 1.6 KiB of zero padding at the end of each 2 KiB
-  sector; the sector stays 2 KiB and the ISO9660 directory stays valid. A local copy of that ISO gets the same
-  patch in the page (`js/vm.js`).
+- **the image is never stored here.** github rejects blobs over 100 MB and caps a pages site at 1 GB, so each image stays on its own mirror and is read through `edge/worker.js`. it answers `GET /img?u=<encoded url>` with the bytes, CORS headers and byte ranges, plus `GET /iso` for the Raspberry Pi image (kept for old links). it stores nothing and never downloads a whole file.
+- **only allowlisted hosts get fetched.** an open `?u=` would be an open proxy. redirects are followed (Debian and Slackware both bounce to a mirror), but the url the page asks for must be on the list.
+- **the upstream must honour `Range`.** some mirrors send the whole file when a request has no User-Agent, so the proxy always sends one, and retries with Cloudflare's cache bypassed if a 200 still comes back. a 200 never reaches v86, because its body would start at byte 0 instead of the offset v86 asked for.
+- **v86 reads fixed-size chunks on demand** (`fixed_chunk_size`), so RAM stays at the memory given to the guest and only the blocks the guest asks for get transferred.
+- **Raspberry Pi Desktop's boot line and kernel get rewritten on the way through.** v86 boots that iso through El Torito, which starts `isolinux.bin`. `archdetect` sees a 32-bit cpu with PAE, so the i386 menu (`isolinux/x86.cfg`) loads its default entry (`isolinux/x86run.cfg`, sector 110737) and starts `/live/vmlinuz1`, Debian's 686-pae kernel. that kernel boots but faults in the block layer under v86, so the sector also gets moved to the non-PAE pair (`/live/vmlinuz0`, `/live/initrd0.img`) that `isolinux/nopaerun.cfg` keeps for cpus without PAE. both replacement names are as long as the originals. the same sector and `isolinux/nopaerun.cfg` (110684) swap `quiet splash plymouth.ignore-serial-consoles persistence` for `console=tty1 console=ttyS0 xforcevesa nomodeset systemd.journald.forward_to_console=1 systemd.default_timeout_start_sec=600 systemd.mask=regenerate_ssh_host_keys.service` on both entries, since each menu lists two. the timeout raise helps because the 90 second default is shorter than this image's units need on an emulated cpu. the mask turns off a `live-config` first-boot unit that stalls PID 1. kernel messages then go to COM1 as well as the screen, and journald sends every service's output there too. the iso's other menu, `boot/grub/grub.cfg` (3709), is left alone: UEFI reads it and v86 doesn't boot that way. the new command line is longer than the old one, so it uses room from the 1.6 KiB of zero padding at the end of each 2 KiB sector. the sector stays 2 KiB and the ISO9660 directory stays valid. a local copy of that iso gets the same patch in the page (`js/vm.js`).
 
-### The edge proxy
+### the edge proxy
 
-`edge/worker.js` is deployed as its own Worker (`edge/deploy.json` is the manifest, published through
-Freebuff Sites at `https://pi-desktop-iso-proxy-jdg88r.freebuff.site` — the production environment).
+`edge/worker.js` deploys as its own Worker (`edge/deploy.json` is the manifest). the hosting tier used for it allows **10,000 requests a day**, shared by every machine. a Tiny Core boot costs about 4, Alpine about 40, Raspberry Pi Desktop about 430, Slackware about 490. raise **Read size** to trade memory for fewer requests, or lower it if one read is too big for the connection.
 
-That hosting tier allows **10,000 requests a day**, shared by every machine. A Tiny Core boot costs about 4,
-Alpine about 40, Raspberry Pi Desktop about 430, Slackware about 490. Raise **Read size** to trade memory for
-fewer requests; lower it if a single read is too large for the connection.
+### the relay (experimental)
 
-### The relay (experimental)
+`js/wisp.js` carries WispScope's verified independent relay list and a scanner, and can route image reads through a relay with libcurl.js (TLS ends in the tab, so the relay only sees ciphertext). it's **not the default**: the preflight works and the shim mounts, but image reads through a relay stalled in testing. the machine reads straight from the proxy unless you pick a relay in the **Relay** dialog. treat that panel as the experiment it is.
 
-`js/wisp.js` carries WispScope's verified independent relay list (57 endpoints) and a scanner, and can route
-the image's range reads through a relay with libcurl.js (TLS terminated in the tab, so the relay only sees
-ciphertext). It is **not the default**: the preflight succeeds and the shim mounts, but image reads through
-a relay have stalled in testing, so the machine reads straight from the proxy unless a relay is chosen in
-the **Relay** dialog. Treat that panel as the experiment it is.
+networking inside the guest uses v86's NE2000 card and the public websocket relay `wss://relay.widgetry.org/`, which is what gives the guest a DHCP lease and real tcp.
 
-Networking inside the guest uses v86's NE2000 card and the public WebSocket relay
-(`wss://relay.widgetry.org/`), which is what gives the guest a DHCP lease and real TCP.
+## status, honestly
 
-## Status, honestly
+- verified here: the picker renders every entry, every image url answers a ranged request through the proxy (206, correct total size, CORS), and Tiny Core Linux streams and reaches its own boot menu in v86.
+- Raspberry Pi Desktop boots to a live graphical session, and its serial console shows every step. read through the deployed proxy and the page's own serial capture: isolinux, live squashfs, systemd, DHCP, `live-config` (6 to 9 minutes), LightDM, which brings up X at 1280x720. the first console line is `Linux version 5.10.0-15-686`, so the retargeted entry really starts the non-PAE kernel. under the PAE kernel the same boot faults in `blk_mq_dispatch_rq_list` and stalls RCU.
+- the boot command line now raises systemd's start timeout to 600 s and masks `regenerate_ssh_host_keys.service`. a headless boot with those runs no `ssh-keygen` at all, shows `Started Light Display Manager` at 462 s, `Reached target Graphical Interface` at 818 s, and finishes in "13min 39.537s", with no `Connection terminated` or lightdm SIGTERM timeout through 920 s of kernel time. the image autologins `rpi-first-boot-wizard`, so the session that starts is LXDE.
+- what the page then shows is the X cursor on a black root window. neither the desktop nor `piwiz` paints on this emulated VESA card in the time observed, so the machine reaches a session but not a usable desktop.
+- not verified: a full boot to userspace of Alpine, Void or antiX. that's why they're marked experimental.
+- the guest is slow. expect minutes, not seconds, on any full desktop.
+- no writable disk, anywhere. a machine gets the image it booted from and nothing else, so live sessions lose changes on restart, a dropped `.img` never gets written back, and an install disc has nowhere to install to.
+- Debian's installer was followed to the **Detect disks** step, which reports "No disk drive was detected". partitioning is never reached.
+- Arch Linux 32 reaches the live disc's root shell in about five minutes of kernel time. the disc only has `archinstall`, and it exits before its first menu with `ModuleNotFoundError: No module named 'archinstall.lib'`. `lsblk` lists the disc and its loop-mounted root and nothing else, and `curl` can't resolve hosts. so you get a shell, not an install.
+- Slackware's installer asks for a keyboard map, then gives a `slackware login:` prompt. `root` has no password and gives a shell. `setup` scans for partitions and answers **NO LINUX PARTITIONS DETECTED**.
+- streaming needs the edge proxy up. without it, a machine falls back to a local image file.
 
-* Verified here: the picker renders every entry; every image URL answers a ranged request through the proxy
-  (206, correct total size, CORS); Tiny Core Linux streams and reaches its own boot menu in v86.
-* Raspberry Pi Desktop boots to a live graphical session, and its serial console shows every step. Read
-  through the deployed proxy and the page's own Serial capture: isolinux → live squashfs → systemd → DHCP →
-  `live-config` (6–9 minutes) → LightDM, which brings up X at 1280×720. The first line on that console is
-  `Linux version 5.10.0-15-686 (debian-kernel@lists.debian.org) … #1 SMP Debian 5.10.120-1`, so the
-  retargeted entry really does start the non-PAE kernel; under Debian's PAE kernel the same boot faults in
-  `blk_mq_dispatch_rq_list` and stalls RCU.
-
-  Under systemd's default 90-second start timeout a large part of the image never finished starting: at ~760 s
-  of kernel time `systemd-logind`, `polkit`, `udisks2`, `avahi-daemon`, `dhcpcd`, `rsyslog` and
-  `wpa_supplicant` all timed out, and `lightdm.service: start operation timed out. Terminating.` came at 908 s
-  with `Consumed 29.408s CPU time` — it was working through X startup, not hung, on a CPU that delivers about
-  seven seconds of work per 90 seconds of wall time. The command line therefore sets
-  `systemd.default_timeout_start_sec=600`.
-
-  That removed the timeouts but not a second failure, which the serial console then showed at ~890 s: PID 1
-  stalled for 62 s, long enough for sd-bus to miss the reply to its own `AddMatch` (25 s), so systemd closed
-  its connection to the system bus and every `Type=dbus` unit lost its name owner at once — `systemd-logind`,
-  `polkit`, `udisks2`, `avahi-daemon`, `ModemManager` and `wpa_supplicant` each logged `Unexpected error
-  response from GetNameOwner(): Connection terminated`. `lightdm.service` is one of them, and it ignores
-  SIGTERM mid-X, so systemd SIGKILLed it 90 s later and restarted it. The stall was
-  `regenerate_ssh_host_keys.service`: a `live-config` first-boot unit whose `ssh-keygen` burst pinned the
-  single emulated CPU for 71 s, and a live session discards those keys when it ends anyway. The command line
-  now also passes `systemd.mask=regenerate_ssh_host_keys.service`. A headless boot with it in place runs no
-  `ssh-keygen` at all, shows `Started Light Display Manager` at 462 s, `Reached target Graphical Interface`
-  at 818 s and `Startup finished in 1min 15.365s (kernel) + 12min 24.171s (userspace) = 13min 39.537s`, and
-  has no `Connection terminated` or `lightdm.service` SIGTERM timeout through 920 s of kernel time. The live
-  image autologins `rpi-first-boot-wizard` (session 2 at 757 s), so the session that starts is LXDE rather
-  than a greeter (`lxsession -s LXDE-pi`, `lxpolkit`, `dconf`, then `piwiz` under sudo).
-
-  What the page then shows is the X cursor on a black root window: neither the desktop nor `piwiz` paints on
-  this emulated VESA card in the minutes observed, so the machine reaches a session but not a usable desktop.
-* Not verified: a full boot to userspace of Alpine, Void or antiX. They are listed as experimental for that reason.
-* The guest is slow. Expect minutes, not seconds, on any full desktop.
-* No writable disk, anywhere. A machine gets the image it booted from and nothing else, so by design there
-  is no target disk: live sessions lose their changes when they restart, a `.img` you drop is never written
-  back, and an install disc has nowhere to install to. Debian's installer was followed as far as that step and
-  stops at "No disk drive was detected", which is why that tile carries the install media label. Arch Linux 32's
-  disc has no working installer, and Slackware's setup stops at "NO LINUX PARTITIONS DETECTED", which is why
-  that tile carries the same label.
-  A writable, persisted disk is not implemented, not hidden.
-* Debian's installer was followed as far as it goes: the text installer (the menu's plain "Install" entry,
-  driven over the serial console so every screen could be read) went through language, location, keyboard,
-  component loading, network, users and clock, and then its **Detect disks** step reported
-  "No disk drive was detected" and offered only a disk-driver module. Partitioning is never reached.
-* Arch Linux 32 was run the same way: its default boot entry, with `console=ttyS0,9600` added, reached the live
-  disc's root shell in about five minutes of kernel time. The disc has no separate installer program, only
-  `archinstall`, and that exits before its first menu with `ModuleNotFoundError: No module named 'archinstall.lib'`
-  (the packaged directory holds `examples/` and `profiles/` but no `lib/`). `lsblk` lists the disc (`sr0`, 796 MB)
-  and its loop-mounted root (`loop0`) and nothing else, and `curl` answers `Could not resolve host`, so the manual
-  steps of the installation guide have no disk to partition and no packages to fetch. The tile shows a shell.
-* Slackware was run the same headless way, with one difference: its screens were read from the emulated VGA
-  console. The disc's default boot entry carries no `console=` option, and adding `console=ttyS0,9600` at its
-  boot prompt did not reach the kernel (each time, `/proc/cmdline` still showed the default line, without the
-  option), so COM1 stayed silent. The installer asks for a keyboard map, then prints its welcome and a
-  `slackware login:` prompt about seven minutes after the tile was clicked. `root` has no password and gives a
-  shell; `setup` scans for partitions and answers with a box headed **NO LINUX PARTITIONS DETECTED**, telling you
-  to make one with `cfdisk` or `cgdisk`, so the target step and everything after it never come up. `lsblk` lists
-  the 3.6 GB DVD (`sr0`) and two 4 KiB floppy devices (`fd0`, `fd1`), and `fdisk -l` prints no disks.
-* Streaming needs the edge proxy to be up. Without it, a machine falls back to a local image file.
-
-## Layout
+## layout
 
 ```
 index.html        the page: toolbar, screen, machine picker
@@ -233,11 +121,12 @@ vm/vgabios.bin    VGA BIOS
 vm/libcurl.js     libcurl.js 0.7.5 (LGPL-3.0) for the relay transport
 ```
 
-## Credits
+## credits
 
-* [v86](https://github.com/copy/v86) — x86 emulator and x86-to-Wasm JIT, BSD-2-Clause (`vm/LICENSE-v86.txt`).
-* [libcurl.js](https://github.com/ading2210/libcurl.js) — libcurl in WebAssembly, LGPL-3.0
-  (`vm/LICENSE-libcurl.txt`); used only by the experimental relay transport.
-* [WispScope](https://github.com/AstroBunnyStar/wispscope) — the relay list and scanning approach.
-* Every distribution and its trademarks belong to its own project; Windows is © Microsoft. Nothing here
-  redistributes an image — each one is streamed from the publisher's own mirror.
+made by Lunamix_ (AstroBunnyStar).
+
+- [v86](https://github.com/copy/v86): x86 emulator and x86-to-wasm JIT, BSD-2-Clause (`vm/LICENSE-v86.txt`)
+- [libcurl.js](https://github.com/ading2210/libcurl.js): libcurl in WebAssembly, LGPL-3.0 (`vm/LICENSE-libcurl.txt`), used only by the experimental relay transport
+- [WispScope](https://github.com/AstroBunnyStar/wispscope): the relay list and scanning approach
+
+every distribution and its trademarks belong to its own project. windows is (c) Microsoft. nothing here redistributes an image. each one streams from the publisher's own mirror.
